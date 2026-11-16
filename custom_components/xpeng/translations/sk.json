@@ -177,7 +177,8 @@
           "cardata_enabled": "Lokálne zaznamenávanie (panel XPENG Data)",
           "cardata_evconduit_enabled": "Sťahovať exportné súbory z EVConduit (voliteľné)",
           "cardata_evconduit_url": "Základná URL adresa EVConduit API",
-          "cardata_evconduit_key": "EVConduit API kľúč (pre automatické sťahovanie)"
+          "cardata_evconduit_key": "EVConduit API kľúč (pre automatické sťahovanie)",
+          "zone_only": "Hlásiť iba zónu"
         },
         "data_description": {
           "command_mode": "Read only, Safe, Safe Plus a Full access sú predvoľby; Custom otvorí druhú obrazovku, kde môžeš pre každú skupinu funkcií nastaviť Full, Read only alebo Disabled. Inštalácia, ktorá ešte nebola konfigurovaná, zostáva na Full access, takže zmena tohto nastavenia nemôže nečakane odobrať funkciu automatizácii.",
@@ -205,7 +206,8 @@
           "legacy_entities": "Vypni pre zjednotené kryty a prepínač nabíjania. Odstráni staré párové tlačidlá a duplicitné senzory; najprv aktualizuj automatizácie. Zapnutím obnovíš staršie entity.",
           "charge_port_controls": "Vypni pri manuálnej krytke nabíjacieho portu. Entita krytu nabíjacieho portu bude naďalej hlásiť stav bez akcií otvorenia/zatvorenia.",
           "tyre_pressure_unit": "Ako sa zobrazujú štyri senzory tlaku v pneumatikách: podľa systému jednotiek Home Assistanta alebo pevne v kPa, psi či bar. Jednotka zvolená priamo v nastaveniach konkrétnej entity má stále prednosť.",
-          "enable_vehicle_card": "Voliteľné, predvolene vypnuté. Zaregistruje jeden zdieľaný zdroj karty, aktualizuje ho spolu s integráciou a migruje zhodné staršie zdroje /local/. V režime YAML zdrojov načíta modul globálne; jednorazovo odstráň prípadný starý manuálny zdroj XPENG z YAML. Vypnutím pre všetky vozidlá alebo odstránením posledného zapojeného vozidla sa spravovaný zdroj odstráni. Rozloženia dashboardov sa nikdy neupravujú."
+          "enable_vehicle_card": "Voliteľné, predvolene vypnuté. Zaregistruje jeden zdieľaný zdroj karty, aktualizuje ho spolu s integráciou a migruje zhodné staršie zdroje /local/. V režime YAML zdrojov načíta modul globálne; jednorazovo odstráň prípadný starý manuálny zdroj XPENG z YAML. Vypnutím pre všetky vozidlá alebo odstránením posledného zapojeného vozidla sa spravovaný zdroj odstráni. Rozloženia dashboardov sa nikdy neupravujú.",
+          "zone_only": "Tracker hlási iba zónu (home, názov zóny alebo not_home) a v Home Assistantovi sa nezverejňuje žiadna zemepisná šírka ani dĺžka. Automatizácie musia použiť spúšťač stavu, pretože spúšťač `zone` potrebuje súradnice. ABRP to neovplyvní."
         }
       },
       "groups": {
@@ -240,7 +242,8 @@
       "token_required": "Vyžaduje sa token s dĺžkou aspoň 8 znakov: poskytovateľ je dostupný v sieti a TeslaMate sa overuje touto hodnotou.",
       "invalid_port": "Zadaj port medzi 1 a 65535.",
       "port_conflict": "Port 8123 je vlastný HTTP server Home Assistanta. Zvoľ iný port, napr. 8200.",
-      "invalid_abrp_token": "Toto nevyzerá ako ABRP token. Vlož token, ktorý ABRP zobrazuje pre pripojenie Generic (písmená, číslice a pomlčky), alebo nechaj pole prázdne."
+      "invalid_abrp_token": "Toto nevyzerá ako ABRP token. Vlož token, ktorý ABRP zobrazuje pre pripojenie Generic (písmená, číslice a pomlčky), alebo nechaj pole prázdne.",
+      "zone_only_incompatible": "Hlásenie iba zóny sa nedá kombinovať s MQTT poslucháčom, so záznamom surových MQTT rámcov ani s TeslaMate API poskytovateľom: prezradili by polohu vozidla. Najprv ich vypnite."
     }
   },
   "entity": {
