@@ -30,7 +30,7 @@ from .display_units import (
     suggested_tyre_pressure_unit,
 )
 from .entity import XPengEntity
-from .entity_layout import include_legacy_entity
+from .entity_layout import include_legacy_entity, sensor_descriptions
 from .command_policy import default_policy
 from .xpeng_errors import command_response_message
 from .vin_descriptor import mask_vin
@@ -89,7 +89,7 @@ async def async_setup_entry(
     # `value_fn` cannot see either; it gets its own entity class below.
     entities: list[SensorEntity] = [
         XPengSensor(coordinator, description, tyre_pressure_unit)
-        for description in SENSOR_DESCRIPTIONS
+        for description in sensor_descriptions(entry, SENSOR_DESCRIPTIONS)
         if description.key != "slow_charge_port"
         and description.key != "vehicle_mode"
         and include_legacy_entity(entry, policy, "sensor", description.key)
