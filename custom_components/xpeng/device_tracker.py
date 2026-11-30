@@ -18,7 +18,7 @@ from .const import DOMAIN
 from .coordinator import XPengDataCoordinator
 from .entity import XPengEntity
 from .entity_layout import zone_only_enabled
-from .zone_match import ZoneInfo, resolve_zone
+from .zone_match import ZoneInfo, containing_zones, resolve_zone
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -87,8 +87,22 @@ class XPengDeviceTracker(XPengEntity, TrackerEntity):
         self.async_on_remove(tracker.async_remove)
 
     @property
-    def location_name(self) -> str | None:
-        """Return the zone name when only the zone is reported."""
+    def in_zones(self) -> list[str] | None:
+        """The zones the car is in, for a tracker that reports only the zone.
+
+        Home Assistant derives the state from this list (``home``, the smallest
+        zone's name, or ``not_home``) and ignores latitude and longitude while
+        it is set. None without a usable fix, which reads as unknown.
+        """
+        if not zone_only_enabled(self._entry):
+            return None
+        fix = self.coordinator.gps_fix.position
+        if not fix:
+            return None
+        return containing_zones(fix[0], fix[1], _zones(self.hass))
+
+    def _legacy_location_name(self) -> str | None:
+        """The zone as a state name, for a Home Assistant without ``in_zones``."""
         if not zone_only_enabled(self._entry):
             return None
         fix = self.coordinator.gps_fix.position
@@ -169,3 +183,11 @@ class XPengDeviceTracker(XPengEntity, TrackerEntity):
             "coord_valid": self.coordinator.gps_fix.coord_valid,
             "fix_age_s": age_s,
         }
+
+
+# Attached after the class exists because defining location_name in the class
+# body makes a Home Assistant that has in_zones log a deprecation warning.
+if not hasattr(TrackerEntity, "in_zones"):
+    XPengDeviceTracker.location_name = property(
+        XPengDeviceTracker._legacy_location_name
+    )

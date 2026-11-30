@@ -63,6 +63,7 @@ exec(
     _zone_ns,
 )
 resolve_zone = _zone_ns["resolve_zone"]
+containing_zones = _zone_ns["containing_zones"]
 
 ZONES = [("zone.home", "Home", 52.0, 5.0, 100.0, False)]
 
@@ -90,8 +91,10 @@ class Stub:
 
 def _props():
     return _properties(
-        "latitude", "longitude", "course", "extra_state_attributes", "location_name",
-        zone_only_enabled=_enabled, resolve_zone=resolve_zone, _zones=lambda hass: ZONES,
+        "latitude", "longitude", "course", "extra_state_attributes", "in_zones",
+        "_legacy_location_name",
+        zone_only_enabled=_enabled, resolve_zone=resolve_zone,
+        containing_zones=containing_zones, _zones=lambda hass: ZONES,
     )
 
 
@@ -109,20 +112,38 @@ class ZoneOnlyTests(unittest.TestCase):
         for name in ("latitude", "longitude", "course"):
             self.assertIsNone(_get(name, stub), name)
 
-    def test_zone_only_location_name_is_the_zone(self):
-        self.assertEqual(_get("location_name", Stub(True)), "home")
-        self.assertEqual(_get("location_name", Stub(True, (10.0, 10.0))), "not_home")
+    def test_zone_only_in_zones_lists_the_zones_the_car_is_in(self):
+        self.assertEqual(_get("in_zones", Stub(True)), ["zone.home"])
+        self.assertEqual(_get("in_zones", Stub(True, (10.0, 10.0))), [])
 
-    def test_unknown_fix_gives_no_location_name(self):
-        self.assertIsNone(_get("location_name", Stub(True, None)))
+    def test_unknown_fix_gives_no_zones(self):
+        self.assertIsNone(_get("in_zones", Stub(True, None)))
+
+    def test_legacy_location_name_is_the_zone(self):
+        legacy = _props()["_legacy_location_name"]
+        self.assertEqual(legacy(Stub(True)), "home")
+        self.assertEqual(legacy(Stub(True, (10.0, 10.0))), "not_home")
+        self.assertIsNone(legacy(Stub(True, None)))
+
+    def test_location_name_is_only_attached_on_a_home_assistant_without_in_zones(self):
+        """Overriding location_name in the class body makes newer HA log a deprecation."""
+        names = [n.name for n in TRACKER.body if isinstance(n, ast.FunctionDef)]
+        self.assertNotIn("location_name", names)
+        source = (_component.component_dir() / "device_tracker.py").read_text(encoding="utf-8")
+        self.assertIn('if not hasattr(TrackerEntity, "in_zones"):', source)
+        self.assertIn("XPengDeviceTracker.location_name = property(", source)
 
     def test_a_non_home_zone_gives_its_friendly_name(self):
         zones = [*ZONES, ("zone.work", "Work", 53.0, 6.0, 50.0, False)]
         ns = _properties(
-            "location_name", zone_only_enabled=_enabled,
-            resolve_zone=resolve_zone, _zones=lambda hass: zones,
+            "_legacy_location_name", "in_zones", zone_only_enabled=_enabled,
+            resolve_zone=resolve_zone, containing_zones=containing_zones,
+            _zones=lambda hass: zones,
         )
-        self.assertEqual(ns["location_name"].fget(Stub(True, (53.0, 6.0))), "Work")
+        self.assertEqual(ns["_legacy_location_name"](Stub(True, (53.0, 6.0))), "Work")
+        self.assertEqual(
+            ns["in_zones"].fget(Stub(True, (53.0, 6.0))), ["zone.work"]
+        )
 
     def test_one_filtered_listener_covers_all_zone_changes(self):
         import asyncio
@@ -185,7 +206,8 @@ class ZoneOnlyTests(unittest.TestCase):
             set(_get("extra_state_attributes", stub)),
             {"speed", "bearing", "coord_type", "coord_valid", "fix_age_s"},
         )
-        self.assertIsNone(_get("location_name", stub))
+        self.assertIsNone(_get("in_zones", stub))
+        self.assertIsNone(_props()["_legacy_location_name"](stub))
 
 
 class CourseTests(unittest.TestCase):

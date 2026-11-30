@@ -16,6 +16,7 @@ zone_match = importlib.util.module_from_spec(_spec)
 sys.modules["zone_match"] = zone_match
 _spec.loader.exec_module(zone_match)
 resolve_zone = zone_match.resolve_zone
+containing_zones = zone_match.containing_zones
 
 HOME = ("zone.home", "Home", 52.0, 5.0, 100.0, False)
 WORK = ("zone.work", "Work", 52.1, 5.1, 200.0, False)
@@ -62,6 +63,30 @@ class ResolveZoneTest(unittest.TestCase):
         self.assertIsNone(resolve_zone(None, 5.0, [HOME]))
         self.assertIsNone(resolve_zone(52.0, None, [HOME]))
         self.assertIsNone(resolve_zone(0, 0, [HOME]))
+
+
+class ContainingZonesTest(unittest.TestCase):
+    def test_lists_every_zone_the_point_is_inside(self):
+        wide = ("zone.region", "Region", 52.0, 5.0, 5000.0, False)
+        self.assertEqual(
+            sorted(containing_zones(52.0, 5.0005, [HOME, WORK, wide])),
+            ["zone.home", "zone.region"],
+        )
+
+    def test_passive_zones_are_still_listed(self):
+        passive = ("zone.quiet", "Quiet", 52.0, 5.0, 100.0, True)
+        self.assertEqual(containing_zones(52.0, 5.0, [passive]), ["zone.quiet"])
+
+    def test_outside_every_zone_is_an_empty_list(self):
+        self.assertEqual(containing_zones(10.0, 10.0, [HOME, WORK]), [])
+
+    def test_a_point_on_the_edge_is_outside(self):
+        edge = ("zone.edge", "Edge", 52.0, 5.0, 0.0, False)
+        self.assertEqual(containing_zones(52.0, 5.0, [edge]), [])
+
+    def test_an_unusable_fix_is_none(self):
+        for lat, lon in ((None, 5.0), (52.0, None), (0, 0)):
+            self.assertIsNone(containing_zones(lat, lon, [HOME]))
 
 
 if __name__ == "__main__":
